@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>三角形内角和动态演示</title>
+    <style>
+        canvas { border: 1px solid #ccc; cursor: pointer; }
+        .info { font-size: 18px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" width="800" height="500"></canvas>
+    <div class="info" id="angleInfo"></div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 三个顶点 (x, y)，初始位置
+        let points = [
+            { x: 200, y: 400 }, // A
+            { x: 400, y: 100 }, // B
+            { x: 600, y: 400 }  // C
+        ];
+
+        let draggingIndex = -1;
+
+        // 计算两点之间向量角度 (0~2PI)
+        function angleBetween(p1, p2, p3) {
+            // 角在 p2 处，边 p2p1 和 p2p3
+            let v1 = { x: p1.x - p2.x, y: p1.y - p2.y };
+            let v2 = { x: p3.x - p2.x, y: p3.y - p2.y };
+            let dot = v1.x * v2.x + v1.y * v2.y;
+            let mag1 = Math.hypot(v1.x, v1.y);
+            let mag2 = Math.hypot(v2.x, v2.y);
+            let rad = Math.acos(Math.min(1, Math.max(-1, dot / (mag1 * mag2))));
+            return rad * 180 / Math.PI;
+        }
+
+        function computeAngles() {
+            let [A, B, C] = points;
+            let angleA = angleBetween(B, A, C);
+            let angleB = angleBetween(A, B, C);
+            let angleC = angleBetween(A, C, B);
+            let sum = angleA + angleB + angleC;
+            return { angleA, angleB, angleC, sum };
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 画三角形
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            ctx.lineTo(points[1].x, points[1].y);
+            ctx.lineTo(points[2].x, points[2].y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(100, 150, 200, 0.3)';
+            ctx.fill();
+            ctx.strokeStyle = '#3366cc';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 画顶点
+            for (let i = 0; i < points.length; i++) {
+                ctx.beginPath();
+                ctx.arc(points[i].x, points[i].y, 6, 0, 2 * Math.PI);
+                ctx.fillStyle = draggingIndex === i ? 'red' : '#ff6600';
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText(String.fromCharCode(65 + i), points[i].x + 8, points[i].y - 5);
+            }
+
+            // 显示角度
+            let { angleA, angleB, angleC, sum } = computeAngles();
+            ctx.fillStyle = '#000';
+            ctx.font = '18px Arial';
+            ctx.fillText(`∠A = ${angleA.toFixed(1)}°`, 50, 50);
+            ctx.fillText(`∠B = ${angleB.toFixed(1)}°`, 50, 80);
+            ctx.fillText(`∠C = ${angleC.toFixed(1)}°`, 50, 110);
+            ctx.fillStyle = '#d9534f';
+            ctx.fillText(`内角和 = ${sum.toFixed(1)}°`, 50, 150);
+
+            document.getElementById('angleInfo').innerHTML = `内角和: ${sum.toFixed(2)}° (拖动顶点试试)`;
+        }
+
+        // 鼠标事件实现拖拽
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const mouse = getMousePos(e);
+            for (let i = 0; i < points.length; i++) {
+                const dx = points[i].x - mouse.x;
+                const dy = points[i].y - mouse.y;
+                if (Math.hypot(dx, dy) < 10) {
+                    draggingIndex = i;
+                    break;
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (draggingIndex !== -1) {
+                const mouse = getMousePos(e);
+                points[draggingIndex].x = Math.min(canvas.width - 10, Math.max(10, mouse.x));
+                points[draggingIndex].y = Math.min(canvas.height - 10, Math.max(10, mouse.y));
+                draw();
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            draggingIndex = -1;
+        });
+
+        draw();
+    </script>
+</body>
+</html>
